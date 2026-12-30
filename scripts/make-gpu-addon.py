@@ -28,7 +28,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # ADRENO_PLUGIN_DIR: another plugin build (build/adreno-metal-plugin27 for iPadOS 27).
 PLUGIN = Path(os.environ.get('ADRENO_PLUGIN_DIR') or ROOT / 'build/adreno-metal-plugin')
-BUNDLE = PLUGIN / 'NativeAdrenoMetal.bundle'
+# ADRENO_BUNDLE_NAME: the installed bundle directory name must equal the accelerator's MetalPluginName (muyu publishes
+# NativeAdrenoMetalV2, the sheng/upstream line publishes NativeAdrenoMetal); it only relocates the addon entries.
+BUNDLE = PLUGIN / os.environ.get('ADRENO_BUNDLE_NAME', 'NativeAdrenoMetal.bundle')
 
 
 def pad(data):
@@ -87,13 +89,15 @@ def main():
     if output.exists():
         sys.exit('Refuse to overwrite ' + str(output))
     # iOS keeps a flat bundle; macOS keeps the executable in Contents/MacOS. The addon carries either layout as built.
-    if not (BUNDLE / 'NativeAdrenoMetal').is_file() and not (BUNDLE / 'Contents/MacOS/NativeAdrenoMetal').is_file():
+    stem = BUNDLE.stem
+    if not (BUNDLE / stem).is_file() and not any(p.is_file() for p in (BUNDLE / 'Contents/MacOS').glob('*')):
         sys.exit('Build the plugin first: python3 scripts/build-adreno-metal-plugin.py')
     files = []
     for path in sorted(p for p in BUNDLE.rglob('*') if p.is_file()):
+        # The bundle executable and every Mach-O of a Contents layout carry the execute bit (the kernel writes modes verbatim).
         is_macos_bin = path.parent.name == 'MacOS' or path.suffix == '.dylib'
-        mode = 0o755 if (path.name in ('NativeAdrenoMetal', 'libvulkan_freedreno.dylib') or is_macos_bin) else 0o644
-        files.append((f'{prefix}/NativeAdrenoMetal.bundle/' + path.relative_to(BUNDLE).as_posix(), mode, path.read_bytes()))
+        mode = 0o755 if (path.name in (stem, 'libvulkan_freedreno.dylib') or is_macos_bin) else 0o644
+        files.append((f'{prefix}/{BUNDLE.name}/' + path.relative_to(BUNDLE).as_posix(), mode, path.read_bytes()))
     if publish:
         files.append((f'{prefix}/NativeAdrenoMetal.publish', 0o644, b'1\n'))
     if prime_list:

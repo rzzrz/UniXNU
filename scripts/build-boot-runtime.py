@@ -539,9 +539,12 @@ def main():
                         raise SystemExit(f'unsupported gpu_backend: {gpu_backend}')
                     prime_list = (make_prime_list(request, work, mount)
                                   if request['target'] == 'macos27' and gpu_backend == 'm2v' else None)
-                    plugin = (build_native_plugin(request['target'], pagesize=pagesize)
-                              if request['target'] in ('macos27', 'ios27') and gpu_backend == 'native'
-                              else build_plugin(request['target'], pagesize=pagesize))
+                    if os.environ.get('UNIXNU_GPU_PLUGIN_DIR'):
+                        plugin = Path(os.environ['UNIXNU_GPU_PLUGIN_DIR'])
+                    elif request['target'] in ('macos27', 'ios27') and gpu_backend == 'native':
+                        plugin = build_native_plugin(request['target'], pagesize=pagesize)
+                    else:
+                        plugin = build_plugin(request['target'], pagesize=pagesize)
                     extra = []
                     if prime_list is not None:
                         extra += ['--prime-list', prime_list]
@@ -551,10 +554,10 @@ def main():
                         extra += ['--wallpaper-floating' if profile.endswith('-floating') else '--wallpaper', destination]
                     candidate = work / 'gpuaddon.bin'
                     # macOS: the plugin goes to /Library/GPUBundles (GPUBundles/ files; the kernel writes and protects them).
+                    # The standalone NativeMetal bundle (UNIXNU_GPU_PLUGIN_DIR) ships no Shader Cache.app: the registration
+                    # job is a stub then, exactly as the upstream native backend packs it (make-gpu-addon --allow-no-shader-cache).
                     if request['target'] == 'macos27':
-                        extra += ['--prefix', 'GPUBundles']
-                        if gpu_backend == 'native':
-                            extra += ['--allow-no-shader-cache']
+                        extra += ['--prefix', 'GPUBundles', '--allow-no-shader-cache']
                     script('make-gpu-addon.py', '--publish', '--no-daemon', *extra, candidate,
                            env=dict(os.environ, ADRENO_PLUGIN_DIR=str(plugin)))
                     if request.get('boot_shims'):

@@ -10,10 +10,10 @@
     }
   },
   "translator": {
-    "repository": "https://github.com/UniXNU/metal2vulkan",
-    "commit": "87a869f7fc4b73265d4812c40d8cccb6a83c7b17",
+    "repository": "https://github.com/steelbrain/metal2vulkan",
+    "commit": "89fb4207967f7a354d3ae96b9d5f09d3ba852ad4",
     "branch": "development",
-    "clone": "depth 1, blob filter, checked out source",
+    "clone": "depth 1, blob filter, checked out source (steelbrain development; the module bridge/patches stack turns this into the dev runtime)",
     "files": {
       "README.md": "3a55bba6073a8e4f04aae8f9d5af3c0b6d52ca424c44614c63bd969fc411ca37",
       "Cargo.toml": "090d2566d14917532391d8b3c614825d4a38b4b8f86ec7bd0877072faadfccbd",

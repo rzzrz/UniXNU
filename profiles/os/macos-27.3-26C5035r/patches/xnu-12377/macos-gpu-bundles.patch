@@ -136,7 +136,7 @@ leaves the bundles it installs. They are written with the kernel's context, so a
   */
  static void
  native_owner_macos_gpu_addon(proc_t p, user_addr_t scratch)
-@@ -9333,12 +9424,18 @@
+@@ -9333,12 +9424,28 @@
  		return;
  	}
  	native_gpu_addon_install(p, scratch);
@@ -146,11 +146,21 @@ leaves the bundles it installs. They are written with the kernel's context, so a
 -	    "/System/Library/Extensions/NativeAdrenoMetal.bundle/Contents/Info.plist", &native_gpu_addon_stage, &native_gpu_addon_status);
 -	printf("owner Data: GPU addon %d files, %d written, %d failed; Extensions stage %d, status %d\n", native_gpu_addon_files,
 -	    native_gpu_addon_written, native_gpu_addon_failed, native_gpu_addon_stage, native_gpu_addon_status);
-+	/* The plugin is a file of the Data volume's /Library/GPUBundles (GPUBundles/ files of the addon), not a union view. */
++	/* The plugin is a file of the Data volume's /Library/GPUBundles (GPUBundles/ files of the addon), not a union view. The
++	 * published MetalPluginName names the bundle: NativeAdrenoMetal on the upstream boards, NativeAdrenoMetalV2 where the
++	 * board publishes the standalone NativeMetal bundle. */
 +	vnode_t probe = NULLVP;
++	static const char * const native_gpu_bundle_plists[] = {
++		"/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Info.plist",
++		"/Library/GPUBundles/NativeAdrenoMetalV2.bundle/Contents/Info.plist",
++	};
 +	native_gpu_addon_stage = 1;
-+	native_gpu_addon_status = vnode_lookup("/Library/GPUBundles/NativeAdrenoMetal.bundle/Contents/Info.plist", 0, &probe,
-+	    vfs_context_current());
++	for (size_t i = 0; i < sizeof(native_gpu_bundle_plists) / sizeof(native_gpu_bundle_plists[0]) && probe == NULLVP; i++) {
++		native_gpu_addon_status = vnode_lookup(native_gpu_bundle_plists[i], 0, &probe, vfs_context_current());
++		if (native_gpu_addon_status) {
++			probe = NULLVP;
++		}
++	}
 +	if (!native_gpu_addon_status) {
 +		vnode_put(probe);
 +		native_gpu_addon_stage = 5;
