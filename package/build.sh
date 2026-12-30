@@ -50,7 +50,7 @@ if [ ! -x "$EDK2/BaseTools/Source/C/bin/GenFw" ] || [ ! -x "$EDK2/BaseTools/Sour
   echo "== building BaseTools C utilities"
   # EDK2's VfrCompile makefile uses grouped targets (&:) that GNU Make 3.81 on
   # macOS executes concurrently, racing VfrLexer.cpp generation and compilation.
-  make -C "$EDK2/BaseTools/Source/C" -j1 >/dev/null
+  make -C "$EDK2/BaseTools/Source/C" CC=/usr/bin/clang CXX=/usr/bin/clang++ -j1 >/dev/null
 fi
 
 export WORKSPACE=$BUILD_DIR
